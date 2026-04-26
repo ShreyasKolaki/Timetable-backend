@@ -102,24 +102,47 @@ async function sendMessage() {
 
     if (!message) return;
 
-    // Add user message
-    chatBox.innerHTML += `<div class="message user"><strong>You:</strong> ${message}</div>`;
+    appendMessage("user", "You:", message);
     inputField.value = "";
 
-    // Send request to FastAPI backend
-    const response = await fetch("http://127.0.0.1:8000/ask_model", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ message: message })
-    });
+    try {
+        const response = await fetch("http://127.0.0.1:8000/ask_model", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message: message })
+        });
 
-    const data = await response.json();
+        if (!response.ok) {
+            throw new Error("The server returned an error.");
+        }
 
-    // Add bot reply
-    const formattedResponse = marked.parse(data.response);
-    chatBox.innerHTML += `<div class="message bot"><strong>Bot:</strong>${formattedResponse}</div>`;
+        const data = await response.json();
+        appendMessage("bot", "Bot:", data.response, true);
+    } catch (error) {
+        appendMessage("bot", "Bot:", "Sorry, I could not reach the chatbot server.");
+    }
+}
+
+function appendMessage(type, label, message, parseMarkdown = false) {
+    const chatBox = document.getElementById("chatBox");
+    const messageElement = document.createElement("div");
+    const labelElement = document.createElement("strong");
+    const contentElement = document.createElement("span");
+
+    messageElement.className = `message ${type}`;
+    labelElement.textContent = label;
+
+    if (parseMarkdown) {
+        contentElement.innerHTML = marked.parse(message || "");
+    } else {
+        contentElement.textContent = ` ${message}`;
+    }
+
+    messageElement.appendChild(labelElement);
+    messageElement.appendChild(contentElement);
+    chatBox.appendChild(messageElement);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
 </script>
